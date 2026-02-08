@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arrange Random Hiragana</title>
+    <title>Arrange Random Katakana</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap" rel="stylesheet">
@@ -289,7 +289,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>Arrange Random Hiragana</h1>
+            <h1>Arrange Random Katakana</h1>
             <div class="timer" id="timer">00:00</div>
         </div>
 
@@ -300,7 +300,7 @@
             </div>
 
             <div class="right-section">
-                <button class="reset-btn" id="resetBtn">초기화</button>
+                <button class="reset-btn" id="resetBtn">RESET</button>
                 <div class="card-area" id="cardArea"></div>
                 <button class="shuffle-btn" id="shuffleBtn" title="패스 (나중에 다시)">👆</button>
             </div>
@@ -308,21 +308,81 @@
     </div>
 
     <script>
+        // 사운드 생성 함수들
+        function playCorrectSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 523.25; // C5
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        function playIncorrectSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 200; // Lower tone
+            oscillator.type = 'sawtooth';
+            
+            gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.15);
+        }
+
+        function playCelebrationSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C, E, G, C
+            
+            notes.forEach((freq, index) => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = freq;
+                oscillator.type = 'sine';
+                
+                const startTime = audioContext.currentTime + (index * 0.15);
+                gainNode.gain.setValueAtTime(0.3, startTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+                
+                oscillator.start(startTime);
+                oscillator.stop(startTime + 0.4);
+            });
+        }
+
         const hiragana = {
             consonants: ['A','K','S','T','N','H','M','Y','R','W',''],
             vowels: ['a','i','u','e','o'],
             chars: {
-                'A': ['あ','い','う','え','お'],
-                'K': ['か','き','く','け','こ'],
-                'S': ['さ','し','す','せ','そ'],
-                'T': ['た','ち','つ','て','と'],
-                'N': ['な','に','ぬ','ね','の'],
-                'H': ['は','ひ','ふ','へ','ほ'],
-                'M': ['ま','み','む','め','も'],
-                'Y': ['や','','ゆ','','よ'],
-                'R': ['ら','り','る','れ','ろ'],
-                'W': ['わ','','','','を'],
-                '':  ['','','','','ん']
+                'A': ['ア','イ','ウ','エ','オ'],
+                'K': ['カ','キ','ク','ケ','コ'],
+                'S': ['サ','シ','ス','セ','ソ'],
+                'T': ['タ','チ','ツ','テ','ト'],
+                'N': ['ナ','ニ','ヌ','ネ','ノ'],
+                'H': ['ハ','ヒ','フ','ヘ','ホ'],
+                'M': ['マ','ミ','ム','メ','モ'],
+                'Y': ['ヤ','','ユ','','ヨ'],
+                'R': ['ラ','リ','ル','レ','ロ'],
+                'W': ['ワ','','','','ヲ'],
+                '':  ['','','','','ン']
             }
         };
 
@@ -541,6 +601,7 @@
             const correct = targetCell.dataset.correct;
 
             if (dropped === correct) {
+                playCorrectSound();  // 정답 사운드 재생
                 targetCell.textContent    = dropped;
                 targetCell.classList.add('filled');
                 targetCell.dataset.placed = dropped;
@@ -565,6 +626,7 @@
                 // 모든 문자를 완료했는지 체크
                 if (completedChars === totalChars) {
                     stopTimer();
+                    playCelebrationSound();  // 완료 축하 사운드 재생
                     const minutes = Math.floor(timerSeconds / 60);
                     const seconds = timerSeconds % 60;
                     setTimeout(() => {
@@ -576,6 +638,7 @@
                 }
             } else {
                 // 틀린 글자는 wrongChars에 추가
+                playIncorrectSound();  // 오답 사운드 재생
                 if (!wrongChars.includes(dropped)) {
                     wrongChars.push(dropped);
                 }
